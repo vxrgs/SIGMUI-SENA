@@ -1,3 +1,4 @@
+import mysql from "mysql2/promise";
 import sequelize, { usingMysql } from "./connection.js";
 import { User, Zone } from "../models/index.js";
 import { hashPassword } from "../utils/password.js";
@@ -45,7 +46,24 @@ async function seed() {
 // Conecta, valida y sincroniza el esquema. Lanza error si no se puede conectar.
 //   DB_SYNC=safe  (por defecto) crea las tablas que falten, sin tocar las existentes
 //   DB_SYNC=alter ajusta las tablas existentes a los modelos (útil en desarrollo)
+async function ensureMysqlDatabase() {
+  const conn = await mysql.createConnection({
+    host: process.env.DB_HOST,
+    port: Number(process.env.DB_PORT) || 3306,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASS,
+  });
+  try {
+    await conn.query(
+      `CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+  } finally {
+    await conn.end();
+  }
+}
+
 export async function initDatabase() {
+  if (usingMysql) await ensureMysqlDatabase();
   await sequelize.authenticate();
 
   const mode = (process.env.DB_SYNC || 'safe').toLowerCase();

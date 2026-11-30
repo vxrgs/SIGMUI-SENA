@@ -93,7 +93,7 @@ app.get("/auth/new-password", (req, res) => {
 
 // Renderizar la pantalla de Mis Vehículos
 app.get('/vehicles', requireAuth, (req, res) => {
-  res.render('pages/vehicles/vehiclesView', { 
+  res.render('pages/vehicles/vehiclesView', {
     title: 'Mis Vehículos',
     currentRoute: 'vehicles'
   });
