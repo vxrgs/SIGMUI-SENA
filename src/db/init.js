@@ -1,6 +1,6 @@
 import mysql from "mysql2/promise";
 import sequelize, { usingMysql } from "./connection.js";
-import { User, Zone } from "../models/index.js";
+import { User, Zone, ParkingAdmin } from "../models/index.js";
 import { hashPassword } from "../utils/password.js";
 
 const ZONES = [
@@ -12,14 +12,15 @@ const ZONES = [
 
 const DEMO_USERS = [
   { email: 'usuario@ejemplo.com', password: 'password123', name: 'Thom Vargas', role: 'Ciudadano' },
-  { email: 'admin@ejemplo.com', password: 'admin123', name: 'Administrador SIGMUI', role: 'Administrador' }
+  { email: 'admin@ejemplo.com', password: 'admin123', name: 'Administrador SIGMUI', role: 'Administrador' },
+  { email: 'parqueadero@ejemplo.com', password: 'parking123', name: 'Carlos Mejía', role: 'Administrador de parqueadero' }
 ];
 
 async function ensureUser({ email, password, name, role }) {
   const exists = await User.findOne({ where: { email } });
-  if (!exists) {
-    await User.create({ email, name, role, password: await hashPassword(password) });
-  }
+  if (exists) return { user: exists, created: false };
+  const user = await User.create({ email, name, role, password: await hashPassword(password) });
+  return { user, created: true };
 }
 
 async function seed() {
@@ -29,7 +30,15 @@ async function seed() {
 
   // Cuentas de demostración: solo fuera de producción
   if (process.env.NODE_ENV !== 'production') {
-    for (const demo of DEMO_USERS) await ensureUser(demo);
+    for (const demo of DEMO_USERS) {
+      const { user, created } = await ensureUser(demo);
+      if (demo.email === 'parqueadero@ejemplo.com' && created) {
+        const defaultZone = await Zone.findByPk('centro-a');
+        if (defaultZone) {
+          await ParkingAdmin.findOrCreate({ where: { userId: user.id, zoneId: defaultZone.id } });
+        }
+      }
+    }
   }
 
   // En producción el primer administrador se crea desde variables de entorno

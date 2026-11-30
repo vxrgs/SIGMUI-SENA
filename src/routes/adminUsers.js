@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { Op } from "sequelize";
-import { User, Reservation } from "../models/index.js";
+import sequelize from "../db/connection.js";
+import { User, Reservation, Zone, ParkingAdmin } from "../models/index.js";
 import { USER_ROLES } from "../models/User.js";
-import { requireAdmin } from "../middleware/auth.js";
+import { requireAdmin, ROLE_PARKING_ADMIN } from "../middleware/auth.js";
 import { HttpError } from "../utils/httpError.js";
 
 // Gestión de usuarios (solo administradores)
@@ -12,13 +13,14 @@ router.use(requireAdmin);
 const ROLES = USER_ROLES;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const serialize = (user, reservas, currentId) => ({
+const serialize = (user, reservas, zonasAsignadas, currentId) => ({
   id: user.id,
   nombre: user.name,
   correo: user.email,
   rol: user.role,
   fecha: user.createdAt,
   reservas,
+  zonasAsignadas,
   estado: user.active ? "activo" : "inactivo",
   esActual: user.id === currentId,
 });
@@ -30,16 +32,38 @@ async function findTarget(req) {
   return user;
 }
 
+async function getZonesByUser(userId) {
+  const links = await ParkingAdmin.findAll({
+    where: userId ? { userId } : undefined,
+    include: [{ model: Zone, attributes: ["id", "name", "shortName"] }],
+    order: [["createdAt", "ASC"]],
+  });
+  const map = new Map();
+  for (const link of links) {
+    if (!link.Zone) continue;
+    if (!map.has(link.userId)) map.set(link.userId, []);
+    map.get(link.userId).push({
+      id: link.Zone.id,
+      name: link.Zone.name,
+      shortName: link.Zone.shortName,
+    });
+  }
+  return map;
+}
+
 router.get("/", async (req, res) => {
-  const [users, counts] = await Promise.all([
+  const [users, counts, zonesByUser] = await Promise.all([
     User.findAll({ order: [["createdAt", "ASC"]] }),
     Reservation.count({ group: ["userId"] }),
+    getZonesByUser(),
   ]);
   const byUser = new Map(counts.map((c) => [c.userId, c.count]));
 
   res.json({
     success: true,
-    users: users.map((u) => serialize(u, byUser.get(u.id) || 0, req.user.id)),
+    users: users.map((u) =>
+      serialize(u, byUser.get(u.id) || 0, zonesByUser.get(u.id) || [], req.user.id)
+    ),
   });
 });
 
@@ -65,16 +89,30 @@ router.put("/:id", async (req, res) => {
     throw new HttpError(409, "Ese correo ya está en uso.");
   }
 
-  await user.update({ name, email, role, active });
-  const reservas = await Reservation.count({ where: { userId: user.id } });
-  res.json({ success: true, message: "Usuario actualizado.", user: serialize(user, reservas, req.user.id) });
+  await sequelize.transaction(async (transaction) => {
+    await user.update({ name, email, role, active }, { transaction });
+    // Si dejó de ser Administrador de parqueadero, limpiamos sus asignaciones de sede
+    if (role !== ROLE_PARKING_ADMIN) {
+      await ParkingAdmin.destroy({ where: { userId: user.id }, transaction });
+    }
+  });
+
+  const [reservas, zonesByUser] = await Promise.all([
+    Reservation.count({ where: { userId: user.id } }),
+    getZonesByUser(user.id),
+  ]);
+  res.json({
+    success: true,
+    message: "Usuario actualizado.",
+    user: serialize(user, reservas, zonesByUser.get(user.id) || [], req.user.id),
+  });
 });
 
 router.delete("/:id", async (req, res) => {
   const user = await findTarget(req);
   if (user.id === req.user.id) throw new HttpError(400, "No puedes eliminar tu propia cuenta.");
 
-  // Sus vehículos, reservas y pagos se eliminan en cascada (ver models/index.js)
+  // Sus vehículos, reservas, pagos y asignaciones de parqueadero se eliminan en cascada
   await user.destroy();
   res.json({ success: true, message: "Usuario eliminado." });
 });

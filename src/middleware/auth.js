@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import { User } from "../models/index.js";
+import { User, Zone, ParkingAdmin } from "../models/index.js";
 
 export const SESSION_COOKIE = "sigmui_session";
 export const ROLE_ADMIN = "Administrador";
@@ -111,8 +111,6 @@ export function requireAdmin(req, res, next) {
 
 // Deja pasar al Administrador de parqueadero y también al Administrador global,
 // que puede hacer todo lo que hace un administrador de parqueadero.
-// Ojo: esto solo valida el ROL. Qué parqueaderos puede gestionar cada uno
-// se valida aparte (issue "Associate parking administrators with parking lots").
 export function requireParkingAdmin(req, res, next) {
   if (!req.user) return requireAuth(req, res, next);
 
@@ -127,4 +125,89 @@ export function requireParkingAdmin(req, res, next) {
   }
 
   next();
+}
+
+// Devuelve los parqueaderos (Zone) que puede gestionar un usuario.
+// - Administrador global: todos los parqueaderos.
+// - Administrador de parqueadero: únicamente los asignados en ParkingAdmin.
+// - Ciudadano u otro: lista vacía.
+export async function getManagedZones(user) {
+  if (!user) return [];
+  if (user.isAdmin) {
+    return Zone.findAll({ order: [["name", "ASC"]] });
+  }
+  if (!user.isParkingAdmin) return [];
+
+  const links = await ParkingAdmin.findAll({
+    where: { userId: user.id },
+    attributes: ["zoneId"],
+  });
+  const zoneIds = links.map((l) => l.zoneId);
+  if (zoneIds.length === 0) return [];
+
+  return Zone.findAll({
+    where: { id: zoneIds },
+    order: [["name", "ASC"]],
+  });
+}
+
+// Verifica si un usuario tiene permiso sobre un parqueadero concreto.
+export async function hasZoneAccess(user, zoneId) {
+  if (!user || !zoneId) return false;
+  if (user.isAdmin) return true;
+  if (!user.isParkingAdmin) return false;
+
+  const link = await ParkingAdmin.findOne({
+    where: { userId: user.id, zoneId: String(zoneId) },
+    attributes: ["id"],
+  });
+  return Boolean(link);
+}
+
+// Valida que el usuario sea administrador (global o de parqueadero), que el parqueadero
+// exista (404) y que esté asignado al usuario (403 si no le corresponde).
+// Adjunta `req.zone` para evitar volver a consultarla en el controlador.
+export function requireZoneAccess(resolveZoneId) {
+  return async (req, res, next) => {
+    if (!req.user) return requireAuth(req, res, next);
+
+    if (!req.user.isAdmin && !req.user.isParkingAdmin) {
+      if (isApi(req)) {
+        return res.status(403).json({ success: false, message: "Acceso restringido a administradores de parqueadero." });
+      }
+      return res.status(403).render("pages/errors/forbiddenView", {
+        title: "Acceso restringido",
+        currentRoute: "",
+      });
+    }
+
+    try {
+      const rawId = resolveZoneId
+        ? resolveZoneId(req)
+        : (req.params?.zoneId ?? req.body?.zoneId ?? req.query?.zoneId);
+      const zoneId = String(rawId || "").trim();
+
+      const zone = zoneId ? await Zone.findByPk(zoneId) : null;
+      if (!zone) {
+        return isApi(req)
+          ? res.status(404).json({ success: false, message: "Parqueadero no encontrado." })
+          : res.status(404).send("Parqueadero no encontrado.");
+      }
+
+      if (!(await hasZoneAccess(req.user, zone.id))) {
+        if (isApi(req)) {
+          return res.status(403).json({ success: false, message: "No tienes permisos sobre este parqueadero." });
+        }
+        return res.status(403).render("pages/errors/forbiddenView", {
+          title: "Acceso restringido",
+          currentRoute: "",
+        });
+      }
+
+      req.zone = zone;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
 }

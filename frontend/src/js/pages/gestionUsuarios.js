@@ -87,6 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (filtroActual === "activo") return u.estado === "activo";
         if (filtroActual === "inactivo") return u.estado === "inactivo";
         if (filtroActual === "admin") return u.rol === "Administrador";
+        if (filtroActual === "parking-admin") return u.rol === "Administrador de parqueadero";
         return true;
       })
       .filter(u => {
@@ -119,6 +120,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const bloqueo = u.esActual ? "opacity-40 cursor-not-allowed" : "";
       const bloqueoAttr = u.esActual ? 'disabled title="No puedes hacerlo con tu propia cuenta"' : "";
 
+      const zonasHtml = u.rol === "Administrador de parqueadero"
+        ? (u.zonasAsignadas && u.zonasAsignadas.length > 0
+            ? `<div class="mt-1 text-[11px] text-gray-400">${u.zonasAsignadas.map((z) => esc(z.shortName || z.name)).join(", ")}</div>`
+            : `<div class="mt-1 text-[11px] text-warning">Sin parqueadero asignado</div>`)
+        : "";
+
       row.innerHTML = `
         <div>
           <b class="text-gray-200 block">${esc(u.nombre)}${u.esActual ? ' <span class="text-xs text-primary-400 font-normal">(tú)</span>' : ""}</b>
@@ -128,6 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="inline-block px-2.5 py-0.5 rounded-full border text-xs font-medium ${rolStyles}">
             ${esc(u.rol)}
           </span>
+          ${zonasHtml}
         </div>
         <div class="text-gray-400 text-xs">${formatearFecha(u.fecha)}</div>
         <div class="text-gray-400">${u.reservas}</div>

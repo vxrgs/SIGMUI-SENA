@@ -20,6 +20,8 @@ import { hashPassword, verifyPassword, isHashed, isStrongPassword } from "./src/
 import vehiclesRouter from "./src/routes/vehicles.js";
 import reservationsRouter from "./src/routes/reservations.js";
 import adminUsersRouter from "./src/routes/adminUsers.js";
+import adminParkingRouter from "./src/routes/adminParking.js";
+import parkingRouter from "./src/routes/parking.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -297,6 +299,13 @@ app.get("/admin/usuarios", requireAdmin, (req, res) => {
   });
 });
 
+app.get("/admin/parqueaderos", requireAdmin, (req, res) => {
+  res.render("pages/admin/parqueaderosView", {
+    title: "Parqueaderos y Administradores",
+    currentRoute: "admin-parqueaderos",
+  });
+});
+
 // ==========================================
 // CONFIGURACIÓN
 // ==========================================
@@ -378,6 +387,8 @@ app.put("/api/admin/zones", requireAdmin, async (req, res) => {
 app.use("/api/vehicles", vehiclesRouter);
 app.use("/api", reservationsRouter);
 app.use("/api/admin/users", adminUsersRouter);
+app.use("/api/admin/parking", adminParkingRouter);
+app.use("/api/parking", parkingRouter);
 
 // ==========================================
 // MANEJO DE ERRORES

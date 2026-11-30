@@ -1,0 +1,78 @@
+extends ../../layouts/admin.pug
+
+block content
+  .flex.flex-col.py-6.px-4.max-w-7xl.mx-auto.gap-6(class="md:px-6")
+    //- Encabezado
+    .flex.flex-col.gap-2(class="sm:flex-row sm:items-center sm:justify-between")
+      div
+        h1.font-heading.text-3xl.font-extrabold.text-gray-50.mb-1 Parqueaderos y administradores
+        p.text-sm.text-gray-400 Asigna un administrador de parqueadero a cada sede
+      a.inline-flex.items-center.justify-center.gap-2.px-4.py-2.rounded-xl.border.border-gray-700.bg-gray-800.text-xs.font-semibold.text-gray-200.no-underline.transition-colors(class="hover:border-primary-500 hover:text-primary-400" href="/admin/usuarios")
+        span 👥
+        span Gestionar usuarios
+
+    //- Mensaje de resultado (éxito / error)
+    #parkingAdminMensaje.hidden(role="status" aria-live="polite")
+
+    //- Tarjetas de resumen
+    .grid.grid-cols-1.gap-4(class="sm:grid-cols-3")
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+        p.text-xs.font-medium.text-gray-400.mb-1 Parqueaderos
+        h3#statTotalLots.font-heading.text-3xl.font-bold.text-gray-50 0
+        p.text-xs.text-gray-300.mt-1 Registrados en el sistema
+
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+        p.text-xs.font-medium.text-gray-400.mb-1 Con administrador
+        h3#statCoveredLots.font-heading.text-3xl.font-bold.text-gray-50 0
+        p#statCoveragePct.text-xs.text-emerald-400.mt-1 0% cubiertos
+
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+        p.text-xs.font-medium.text-gray-400.mb-1 Sin asignar
+        h3#statUnassignedLots.font-heading.text-3xl.font-bold.text-gray-50 0
+        p#statUnassignedHint.text-xs.text-warning.mt-1 Todo cubierto
+
+    //- Contenido principal: Tabla (izquierda) + Panel de asignación (derecha)
+    .grid.grid-cols-1.gap-6(class="lg:grid-cols-3 lg:items-start")
+      //- Tabla de asignaciones actuales
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-5(class="lg:col-span-2")
+        .mb-4
+          h2.font-heading.text-lg.font-bold.text-gray-50 Asignaciones actuales
+          p.text-xs.text-gray-400 Un administrador puede gestionar uno o varios parqueaderos
+
+        .hidden.px-3.py-2.border-b.border-gray-700.text-xs.font-bold.text-gray-400.uppercase.tracking-wider(class="md:grid md:grid-cols-12 md:gap-3")
+          span(class="col-span-4") Parqueadero
+          span(class="col-span-4") Administrador
+          span(class="col-span-2") Estado
+          span.text-right(class="col-span-2") Acción
+
+        #tablaAsignaciones.divide-y.divide-gray-700
+          .py-8.text-center.text-sm.text-gray-400 Cargando parqueaderos...
+
+      //- Panel lateral para asignar administrador
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-5.space-y-4
+        div
+          h2.font-heading.text-lg.font-bold.text-gray-50 Asignar administrador
+          p#panelSubtitulo.text-xs.text-gray-400 Selecciona el parqueadero y el usuario responsable
+
+        div
+          label.block.text-xs.font-medium.text-gray-400(class="mb-1.5" for="selectParqueadero") Parqueadero
+          select#selectParqueadero.w-full.bg-gray-900.border.border-gray-700.rounded-lg.px-3.text-sm.text-gray-50.outline-none(class="py-2.5 focus:border-primary-500")
+
+        div
+          label.block.text-xs.font-medium.text-gray-400(class="mb-1.5" for="buscarCandidato") Usuario
+          input#buscarCandidato.w-full.bg-gray-900.border.border-gray-700.rounded-lg.px-3.py-2.text-sm.text-gray-200.outline-none.mb-2(class="focus:border-primary-500" type="text" placeholder="Buscar por nombre o correo...")
+          select#selectUsuario.w-full.bg-gray-900.border.border-gray-700.rounded-lg.px-3.text-sm.text-gray-50.outline-none(class="py-2.5 focus:border-primary-500")
+
+        //- Vista previa del usuario seleccionado
+        #previewCandidato.hidden.p-3.rounded-xl.bg-gray-900.border.border-gray-700.flex.items-center.gap-3
+
+        //- Nota informativa
+        .p-3.rounded-xl.border.border-primary-500.text-xs.text-gray-200.leading-relaxed.flex(class="gap-2.5 bg-primary-500/10")
+          span.text-primary-400 👥
+          span Si el usuario es Ciudadano, pasará a tener el rol Administrador de parqueadero y solo verá sus parqueaderos asignados.
+
+        .flex.flex-col.gap-2.pt-1
+          button#btnConfirmarAsignacion.w-full.px-4.rounded-lg.bg-primary-500.text-white.text-sm.font-semibold.transition-colors.cursor-pointer(class="py-2.5 hover:bg-primary-600 disabled:opacity-50" type="button") Confirmar asignación
+          button#btnCancelarAsignacion.w-full.px-4.rounded-lg.border.border-gray-700.bg-gray-900.text-gray-300.text-sm.font-medium.transition-colors.cursor-pointer(class="py-2.5 hover:bg-gray-700 hover:text-white" type="button") Limpiar selección
+
+  script(src="/js/pages/adminParqueaderos.js")
