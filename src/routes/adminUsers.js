@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { Op } from "sequelize";
 import { User, Reservation } from "../models/index.js";
+import { USER_ROLES } from "../models/User.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { HttpError } from "../utils/httpError.js";
 
@@ -8,7 +9,7 @@ import { HttpError } from "../utils/httpError.js";
 const router = Router();
 router.use(requireAdmin);
 
-const ROLES = ["Ciudadano", "Administrador"];
+const ROLES = USER_ROLES;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const serialize = (user, reservas, currentId) => ({

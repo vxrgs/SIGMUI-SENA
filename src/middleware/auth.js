@@ -3,6 +3,7 @@ import { User } from "../models/index.js";
 
 export const SESSION_COOKIE = "sigmui_session";
 export const ROLE_ADMIN = "Administrador";
+export const ROLE_PARKING_ADMIN = "Administrador de parqueadero";
 export const ROLE_CITIZEN = "Ciudadano";
 
 const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000; // 8 horas
@@ -58,6 +59,7 @@ export async function loadUser(req, res, next) {
           email: dbUser.email,
           role: dbUser.role,
           isAdmin: dbUser.role === ROLE_ADMIN,
+          isParkingAdmin: dbUser.role === ROLE_PARKING_ADMIN,
           avatarUrl: "/img/default-avatar.png",
         };
       } else {
@@ -96,6 +98,27 @@ export function requireAdmin(req, res, next) {
   if (!req.user.isAdmin) {
     if (isApi(req)) {
       return res.status(403).json({ success: false, message: "Acceso restringido a administradores." });
+    }
+    return res.status(403).render("pages/errors/forbiddenView", {
+      title: "Acceso restringido",
+      currentRoute: "",
+    });
+  }
+
+  next();
+}
+
+
+// Deja pasar al Administrador de parqueadero y también al Administrador global,
+// que puede hacer todo lo que hace un administrador de parqueadero.
+// Ojo: esto solo valida el ROL. Qué parqueaderos puede gestionar cada uno
+// se valida aparte (issue "Associate parking administrators with parking lots").
+export function requireParkingAdmin(req, res, next) {
+  if (!req.user) return requireAuth(req, res, next);
+
+  if (!req.user.isAdmin && !req.user.isParkingAdmin) {
+    if (isApi(req)) {
+      return res.status(403).json({ success: false, message: "Acceso restringido a administradores de parqueadero." });
     }
     return res.status(403).render("pages/errors/forbiddenView", {
       title: "Acceso restringido",

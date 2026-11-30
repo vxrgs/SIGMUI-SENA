@@ -16,6 +16,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return div.innerHTML;
   }
 
+  // Clases de la insignia de rol (Administrador = amarillo, Administrador de parqueadero = azul)
+  function claseRol(rol) {
+    if (rol === "Administrador") return "bg-warning/15 border-warning/40 text-warning";
+    if (rol === "Administrador de parqueadero") return "bg-primary-500/15 border-primary-500/40 text-primary-400";
+    return "text-gray-400";
+  }
+
   function formatearFecha(iso) {
     return new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
   }
@@ -106,9 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
         : "bg-error/15 border-error/40 text-error";
 
-      let rolStyles = u.rol === "Administrador"
-        ? "bg-warning/15 border-warning/40 text-warning"
-        : "text-gray-400";
+      let rolStyles = claseRol(u.rol);
 
       // No puedes desactivarte ni eliminarte a ti mismo (el servidor también lo bloquea)
       const bloqueo = u.esActual ? "opacity-40 cursor-not-allowed" : "";
@@ -232,7 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mensajeToggle.innerHTML = `
           ¿Seguro que deseas ${accionToggle} a <strong class="text-white">${esc(user.nombre)}</strong>?
           <br><br>
-          <span class="inline-block px-2.5 py-0.5 rounded-full border text-xs font-medium ${user.rol === "Administrador" ? "bg-warning/15 border-warning/40 text-warning" : "text-gray-400"}">
+          <span class="inline-block px-2.5 py-0.5 rounded-full border text-xs font-medium ${claseRol(user.rol)}">
             ${esc(user.rol)}
           </span>
         `;
@@ -268,7 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <b class="text-gray-200 block">${esc(user.nombre)}</b>
             <small class="text-gray-400 text-xs">${esc(user.correo)}</small>
           </div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full border text-xs font-medium ${user.rol === "Administrador" ? "bg-warning/15 border-warning/40 text-warning" : "text-gray-400"}">
+          <span class="inline-block px-2.5 py-0.5 rounded-full border text-xs font-medium ${claseRol(user.rol)}">
             ${esc(user.rol)}
           </span>
         `;
