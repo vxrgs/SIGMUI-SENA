@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "concurrently --kill-others-on-fail \"nodemon index.js\" \"npx @tailwindcss/cli -i frontend/src/css/main.css -o frontend/src/css/output.css --watch\"",
-    "build": "npx @tailwindcss/cli -i frontend/src/css/main.css -o frontend/src/css/output.css --minify"
+    "build": "npx @tailwindcss/cli -i frontend/src/css/main.css -o frontend/src/css/output.css --minify",
+    "test": "node --test tests/*.test.mjs"
   },
   "repository": {
     "type": "git",

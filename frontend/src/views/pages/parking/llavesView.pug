@@ -1,0 +1,88 @@
+extends ../../layouts/admin.pug
+
+block content
+  .flex.flex-col.py-6.px-4.max-w-7xl.mx-auto.gap-6(class="md:px-6")
+    //- Encabezado + selector de sede
+    .flex.flex-col.gap-3(class="sm:flex-row sm:items-center sm:justify-between")
+      div
+        h1.font-heading.text-3xl.font-extrabold.text-gray-50.mb-1 Custodia de llaves
+        p#llavesSubtitulo.text-sm.text-gray-400 Controla las llaves que los usuarios dejan en el parqueadero
+      select#llavesZonaSelect.bg-gray-800.border.border-gray-700.rounded-lg.px-3.text-sm.font-medium.text-gray-50.outline-none(class="py-2.5 focus:border-primary-500")
+
+    #llavesSinZonas.hidden.bg-gray-800.border.border-dashed.border-gray-700.rounded-xl.p-8.text-center
+      p.text-base.font-semibold.text-gray-200.mb-1 No tienes parqueaderos asignados
+      p.text-sm.text-gray-400 Solicita a un Administrador global que te asigne una sede desde Parqueaderos.
+
+    #llavesMensaje.hidden(role="status" aria-live="polite")
+
+    #llavesContenido.space-y-5
+      //- Banner informativo (regla de bloqueo)
+      .px-4.py-3.rounded-xl.border.border-primary-500.flex.items-center.gap-3.text-sm.text-gray-200(class="bg-primary-500/10")
+        span.text-primary-400.text-base 🔑
+        span Un vehículo no puede darse por finalizado mientras sus llaves estén en custodia.
+
+      //- Tarjetas de resumen
+      .grid.grid-cols-1.gap-4(class="sm:grid-cols-3")
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+          p.text-xs.font-medium.text-gray-400.mb-1 En custodia
+          h3#statLlavesCustodia.font-heading.text-3xl.font-bold.text-gray-50 0
+          p.text-xs.text-warning.mt-1 Pendientes por devolver
+
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+          p.text-xs.font-medium.text-gray-400.mb-1 Por entregar
+          h3#statLlavesPendientes.font-heading.text-3xl.font-bold.text-gray-50 0
+          p.text-xs.text-gray-300.mt-1 Usuarios que dejarán sus llaves
+
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+          p.text-xs.font-medium.text-gray-400.mb-1 Devueltas hoy
+          h3#statLlavesDevueltas.font-heading.text-3xl.font-bold.text-gray-50 0
+          p.text-xs.text-emerald-400.mt-1 Entregadas sin novedad
+
+      //- Registro rápido en sede (vehículos sin reserva previa)
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-4
+        .flex.flex-col.gap-3(class="md:flex-row md:items-end")
+          .flex-1
+            label.block.text-xs.font-medium.text-gray-400.mb-1(for="regLlavePlaca") Registrar recepción directa en taquilla
+            input#regLlavePlaca.w-full.bg-gray-900.border.border-gray-700.rounded-lg.px-3.py-2.text-sm.text-gray-50.uppercase.outline-none(class="focus:border-primary-500" type="text" maxlength="10" placeholder="Placa (ej. KQT-482)")
+          .flex-1
+            label.block.text-xs.font-medium.text-gray-400.mb-1(for="regLlaveNombre") Propietario / conductor (opcional)
+            input#regLlaveNombre.w-full.bg-gray-900.border.border-gray-700.rounded-lg.px-3.py-2.text-sm.text-gray-50.outline-none(class="focus:border-primary-500" type="text" maxlength="80" placeholder="Nombre del cliente")
+          button#btnRegistrarLlaveDirecta.px-4.py-2.rounded-lg.bg-primary-500.text-white.text-sm.font-semibold.transition-colors.cursor-pointer(class="hover:bg-primary-600" type="button") Recibir llaves
+
+      //- Filtros + buscador
+      .flex.flex-col.gap-3(class="md:flex-row md:items-center md:justify-between")
+        .flex.flex-wrap.gap-2
+          button.llave-filtro.px-3.rounded-full.border.border-primary-500.text-primary-400.text-xs.font-medium.cursor-pointer(class="py-1.5 bg-primary-500/10" type="button" data-filter="active")
+            | Activas 
+            strong#kActivas 0
+          button.llave-filtro.px-3.rounded-full.border.border-gray-700.bg-gray-800.text-gray-300.text-xs.font-medium.cursor-pointer(class="py-1.5" type="button" data-filter="pending_handover")
+            | Por entregar 
+            strong#kPendientes 0
+          button.llave-filtro.px-3.rounded-full.border.border-gray-700.bg-gray-800.text-gray-300.text-xs.font-medium.cursor-pointer(class="py-1.5" type="button" data-filter="handed_over")
+            | En custodia 
+            strong#kCustodia 0
+          button.llave-filtro.px-3.rounded-full.border.border-gray-700.bg-gray-800.text-gray-300.text-xs.font-medium.cursor-pointer(class="py-1.5" type="button" data-filter="returned")
+            | Devueltas 
+            strong#kDevueltas 0
+
+        input#buscarLlave.w-full.bg-gray-800.border.border-gray-700.rounded-lg.px-3.py-2.text-sm.text-gray-200.outline-none(class="md:w-64 focus:border-primary-500" type="text" placeholder="Buscar placa o usuario...")
+
+      //- Tabla principal
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+        .mb-4
+          h2.font-heading.text-lg.font-bold.text-gray-50 Llaves activas
+          p.text-xs.text-gray-400 Confirma la recepción y la devolución de cada juego de llaves
+
+        .hidden.px-3.py-2.border-b.border-gray-700.text-xs.font-bold.text-gray-400.uppercase.tracking-wider(class="md:grid md:grid-cols-12 md:gap-3")
+          span(class="col-span-1") Reserva
+          span(class="col-span-2") Placa
+          span(class="col-span-2") Usuario
+          span(class="col-span-1") Slot
+          span(class="col-span-2") Estado
+          span(class="col-span-2") Registro
+          span.text-right(class="col-span-2") Acción
+
+        #llavesTabla.divide-y.divide-gray-700
+          .py-8.text-center.text-sm.text-gray-400 Cargando llaves...
+
+  script(src="/js/pages/parkingLlaves.js")

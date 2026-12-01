@@ -29,6 +29,21 @@ block content
             | Necesitas registrar un vehículo para reservar. 
             a.underline.font-semibold(href="/vehicles") Registrar vehículo
 
+          //- Elección de custodia de llaves
+          .mb-5
+            label.block.text-xs.font-medium.text-gray-400.mb-2 Custodia de llaves
+            .grid.grid-cols-1.gap-3(class="sm:grid-cols-2")
+              label.cursor-pointer
+                input.peer.sr-only(type="radio" name="key_custody" value="keeps_keys" checked)
+                .rounded-lg.border.border-gray-700.bg-gray-950.p-3.transition-all(class="peer-checked:border-primary-500 peer-checked:bg-primary-500/10")
+                  .text-xs.font-bold.text-gray-50 🔑 Me llevo mis llaves
+                  .text-xs.text-gray-400.mt-1 Conservas las llaves contigo
+              label.cursor-pointer
+                input.peer.sr-only(type="radio" name="key_custody" value="pending_handover")
+                .rounded-lg.border.border-gray-700.bg-gray-950.p-3.transition-all(class="peer-checked:border-primary-500 peer-checked:bg-primary-500/10")
+                  .text-xs.font-bold.text-gray-50 🤝 Dejo las llaves en sede
+                  .text-xs.text-gray-400.mt-1 El administrador confirma recepción y devolución
+
           .flex.justify-between.items-center.mb-4.pb-4.border-b.border-gray-800
             div
               .text-sm.font-bold.text-gray-50.font-heading= zone.name

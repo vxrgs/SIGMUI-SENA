@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const money = (n) => `$${n.toLocaleString('es-CO')}`;
     const time = (d) => d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
     const selectedMethod = () => document.querySelector('input[name="payment_method"]:checked')?.value;
+    const selectedKeyCustody = () => document.querySelector('input[name="key_custody"]:checked')?.value || 'keeps_keys';
 
     function showError(message) {
         errorBox.textContent = message;
@@ -131,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     vehicleId: Number(vehicleSelect.value),
                     hours: Number(hoursSelect.value),
                     method,
+                    keyCustody: selectedKeyCustody(),
                 }),
             });
             const data = await res.json().catch(() => ({}));

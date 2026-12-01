@@ -1,6 +1,6 @@
 import mysql from "mysql2/promise";
 import sequelize, { usingMysql } from "./connection.js";
-import { User, Zone, ParkingAdmin } from "../models/index.js";
+import { User, Zone, ParkingAdmin, Slot } from "../models/index.js";
 import { hashPassword } from "../utils/password.js";
 
 const ZONES = [
@@ -23,9 +23,38 @@ async function ensureUser({ email, password, name, role }) {
   return { user, created: true };
 }
 
+async function seedZoneSlots(zone) {
+  const existing = await Slot.count({ where: { zoneId: zone.id } });
+  if (existing > 0) return;
+
+  const total = Math.max(0, Number(zone.totalSpots) || 0);
+  const freeTarget = Math.min(total, Math.max(0, Number(zone.availableSpots) || 0));
+  const occupiedTarget = total - freeTarget;
+
+  const rows = [];
+  for (let i = 1; i <= total; i++) {
+    const isOccupied = i <= occupiedTarget;
+    rows.push({
+      zoneId: zone.id,
+      label: `A-${String(i).padStart(2, '0')}`,
+      status: isOccupied ? 'occupied' : 'free',
+      occupiedAt: isOccupied ? new Date() : null,
+    });
+  }
+  if (rows.length > 0) {
+    await Slot.bulkCreate(rows);
+  }
+}
+
 async function seed() {
   if ((await Zone.count()) === 0) {
     await Zone.bulkCreate(ZONES);
+  }
+
+  // Asegura que cada parqueadero tenga sus slots iniciales (sin duplicar si ya existen)
+  const allZones = await Zone.findAll();
+  for (const z of allZones) {
+    await seedZoneSlots(z);
   }
 
   // Cuentas de demostración: solo fuera de producción

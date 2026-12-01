@@ -13,6 +13,7 @@ import {
   loadUser,
   requireAuth,
   requireAdmin,
+  requireParkingAdmin,
   assertAuthConfig,
 } from "./src/middleware/auth.js";
 import { HttpError } from "./src/utils/httpError.js";
@@ -161,7 +162,7 @@ app.post("/auth/login", async (req, res) => {
     }
 
     issueSession(res, user);
-    res.redirect("/zonas");
+    res.redirect(user.role === "Administrador de parqueadero" ? "/parqueadero/resumen" : "/zonas");
   } catch (error) {
     console.error(error);
     renderError("Ocurrió un error al iniciar sesión");
@@ -303,6 +304,35 @@ app.get("/admin/parqueaderos", requireAdmin, (req, res) => {
   res.render("pages/admin/parqueaderosView", {
     title: "Parqueaderos y Administradores",
     currentRoute: "admin-parqueaderos",
+  });
+});
+
+// Operación del parqueadero (Administrador de parqueadero y Administrador global)
+app.get("/parqueadero/resumen", requireParkingAdmin, (req, res) => {
+  res.render("pages/parking/resumenView", {
+    title: "Resumen del Parqueadero",
+    currentRoute: "parking-resumen",
+  });
+});
+
+app.get("/parqueadero/aforo", requireParkingAdmin, (req, res) => {
+  res.render("pages/parking/aforoView", {
+    title: "Control de Aforo",
+    currentRoute: "parking-aforo",
+  });
+});
+
+app.get("/parqueadero/slots", requireParkingAdmin, (req, res) => {
+  res.render("pages/parking/slotsView", {
+    title: "Gestión de Slots",
+    currentRoute: "parking-slots",
+  });
+});
+
+app.get("/parqueadero/llaves", requireParkingAdmin, (req, res) => {
+  res.render("pages/parking/llavesView", {
+    title: "Custodia de Llaves",
+    currentRoute: "parking-llaves",
   });
 });
 

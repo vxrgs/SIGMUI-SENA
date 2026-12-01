@@ -1,0 +1,105 @@
+extends ../../layouts/admin.pug
+
+block content
+  .flex.flex-col.py-6.px-4.max-w-7xl.mx-auto.gap-6(class="md:px-6")
+    //- Encabezado + selector de sede + crear slot
+    .flex.flex-col.gap-3(class="sm:flex-row sm:items-center sm:justify-between")
+      div
+        h1.font-heading.text-3xl.font-extrabold.text-gray-50.mb-1 Gestión de slots
+        p#slotsSubtitulo.text-sm.text-gray-400 Administra cada cupo de tu parqueadero
+      .flex.flex-wrap.items-center.gap-3
+        select#slotsZonaSelect.bg-gray-800.border.border-gray-700.rounded-lg.px-3.text-sm.font-medium.text-gray-50.outline-none(class="py-2.5 focus:border-primary-500")
+        .flex.items-center.gap-2
+          input#nuevoSlotLabel.w-28.bg-gray-800.border.border-gray-700.rounded-lg.px-3.text-sm.text-gray-50.uppercase.outline-none(class="py-2.5 focus:border-primary-500" type="text" maxlength="15" placeholder="Ej. A-21")
+          button#btnCrearSlot.px-4.rounded-lg.bg-primary-500.text-white.text-sm.font-semibold.transition-colors.cursor-pointer(class="py-2.5 hover:bg-primary-600" type="button") Nuevo slot
+
+    #slotsSinZonas.hidden.bg-gray-800.border.border-dashed.border-gray-700.rounded-xl.p-8.text-center
+      p.text-base.font-semibold.text-gray-200.mb-1 No tienes parqueaderos asignados
+      p.text-sm.text-gray-400 Solicita a un Administrador global que te asigne una sede desde Parqueaderos.
+
+    #slotsMensaje.hidden(role="status" aria-live="polite")
+
+    #slotsContenido.space-y-5
+      //- Filtros por estado + buscador
+      .flex.flex-col.gap-3(class="md:flex-row md:items-center md:justify-between")
+        .flex.flex-wrap.gap-2
+          button.slot-filtro.px-3.rounded-full.border.border-primary-500.text-primary-400.text-xs.font-medium.cursor-pointer(class="py-1.5 bg-primary-500/10" type="button" data-status="all")
+            | Todos 
+            strong#fAll 0
+          button.slot-filtro.px-3.rounded-full.border.border-gray-700.bg-gray-800.text-gray-300.text-xs.font-medium.cursor-pointer(class="py-1.5" type="button" data-status="free")
+            | Libres 
+            strong#fFree 0
+          button.slot-filtro.px-3.rounded-full.border.border-gray-700.bg-gray-800.text-gray-300.text-xs.font-medium.cursor-pointer(class="py-1.5" type="button" data-status="occupied")
+            | Ocupados 
+            strong#fOccupied 0
+          button.slot-filtro.px-3.rounded-full.border.border-gray-700.bg-gray-800.text-gray-300.text-xs.font-medium.cursor-pointer(class="py-1.5" type="button" data-status="reserved")
+            | Reservados 
+            strong#fReserved 0
+          button.slot-filtro.px-3.rounded-full.border.border-gray-700.bg-gray-800.text-gray-300.text-xs.font-medium.cursor-pointer(class="py-1.5" type="button" data-status="disabled")
+            | Deshabilitados 
+            strong#fDisabled 0
+
+        input#buscarSlot.w-full.bg-gray-800.border.border-gray-700.rounded-lg.px-3.py-2.text-sm.text-gray-200.outline-none(class="md:w-64 focus:border-primary-500" type="text" placeholder="Buscar placa o slot...")
+
+      //- Mapa visual + Panel de detalle
+      .grid.grid-cols-1.gap-6(class="lg:grid-cols-3 lg:items-start")
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5.space-y-4(class="lg:col-span-2")
+          div
+            h2.font-heading.text-lg.font-bold.text-gray-50 Mapa del parqueadero
+            p.text-xs.text-gray-400 Selecciona un slot para ver su detalle y cambiar su estado
+
+          #slotsGrid.grid.grid-cols-2.gap-3(class="sm:grid-cols-4 md:grid-cols-5")
+            .col-span-full.py-8.text-center.text-sm.text-gray-400 Cargando slots...
+
+          .flex.flex-wrap.gap-5.pt-2.text-xs.text-gray-300
+            .flex.items-center.gap-2
+              span.rounded-full.bg-emerald-400(class="w-2.5 h-2.5")
+              span Libre
+            .flex.items-center.gap-2
+              span.rounded-full.bg-primary-500(class="w-2.5 h-2.5")
+              span Ocupado
+            .flex.items-center.gap-2
+              span.rounded-full.bg-warning(class="w-2.5 h-2.5")
+              span Reservado
+            .flex.items-center.gap-2
+              span.rounded-full.bg-gray-500(class="w-2.5 h-2.5")
+              span Deshabilitado
+            .flex.items-center.gap-2
+              span.text-warning 🔑
+              span Llaves en custodia
+
+        //- Panel lateral de detalle y acciones
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5.space-y-4
+          .flex.items-start.justify-between.gap-2
+            div
+              h2#detalleTitulo.font-heading.text-lg.font-bold.text-gray-50 Selecciona un slot
+              p.text-xs.text-gray-400 Detalle y acciones
+            span#detalleBadge.hidden.rounded-full.text-xs.font-medium(class="px-2.5 py-0.5")
+
+          #detalleVacio.py-6.text-center.text-sm.text-gray-400 Haz clic en cualquier slot del mapa para gestionarlo.
+
+          #detalleBody.hidden.space-y-4
+            .space-y-2.text-sm
+              .flex.justify-between.items-center
+                span.text-gray-400 Placa
+                span#detallePlaca.font-semibold.text-gray-100 —
+              .flex.justify-between.items-center
+                span.text-gray-400 Reserva
+                span#detalleReserva.text-gray-200 —
+              .flex.justify-between.items-center
+                span.text-gray-400 Usuario
+                span#detalleUsuario.text-gray-200 —
+              .flex.justify-between.items-center
+                span.text-gray-400 Desde
+                span#detalleDesde.text-gray-200 —
+              .flex.justify-between.items-center
+                span.text-gray-400 Llaves
+                span#detalleLlaves.text-xs.font-medium.text-gray-300 —
+
+            div
+              label.block.text-xs.font-medium.text-gray-400(class="mb-1.5" for="detallePlacaInput") Placa (al marcar ocupado)
+              input#detallePlacaInput.w-full.bg-gray-900.border.border-gray-700.rounded-lg.px-3.py-2.text-sm.text-gray-100.uppercase.outline-none(class="focus:border-primary-500" type="text" maxlength="10" placeholder="Ej. KQT-482")
+
+            #detalleAcciones.flex.flex-col.gap-2
+
+  script(src="/js/pages/parkingSlots.js")

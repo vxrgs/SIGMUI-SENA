@@ -1,0 +1,80 @@
+extends ../../layouts/admin.pug
+
+block content
+  .flex.flex-col.py-6.px-4.max-w-7xl.mx-auto.gap-6(class="md:px-6")
+    //- Encabezado + selector de sede
+    .flex.flex-col.gap-3(class="sm:flex-row sm:items-center sm:justify-between")
+      div
+        h1.font-heading.text-3xl.font-extrabold.text-gray-50.mb-1 Resumen del parqueadero
+        p#resumenSubtitulo.text-sm.text-gray-400 Vista general operativa de tu sede
+      select#resumenZonaSelect.bg-gray-800.border.border-gray-700.rounded-lg.px-3.text-sm.font-medium.text-gray-50.outline-none(class="py-2.5 focus:border-primary-500")
+
+    #resumenSinZonas.hidden.bg-gray-800.border.border-dashed.border-gray-700.rounded-xl.p-8.text-center
+      p.text-base.font-semibold.text-gray-200.mb-1 No tienes parqueaderos asignados
+      p.text-sm.text-gray-400 Solicita a un Administrador global que te asigne una sede desde Parqueaderos.
+
+    #resumenMensaje.hidden(role="status" aria-live="polite")
+
+    #resumenContenido.space-y-6
+      //- 4 tarjetas de resumen
+      .grid.grid-cols-1.gap-4(class="sm:grid-cols-2 lg:grid-cols-4")
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+          p.text-xs.font-medium.text-gray-400.mb-1 Aforo actual
+          h3#kpiAforo.font-heading.text-3xl.font-bold.text-gray-50 0 / 0
+          p#kpiAforoPct.text-xs.text-gray-300.mt-1 0% ocupado
+
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+          p.text-xs.font-medium.text-gray-400.mb-1 Slots libres
+          h3#kpiLibres.font-heading.text-3xl.font-bold.text-gray-50 0
+          p#kpiDeshabilitados.text-xs.text-gray-300.mt-1 0 deshabilitados
+
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+          p.text-xs.font-medium.text-gray-400.mb-1 Llaves en custodia
+          h3#kpiLlaves.font-heading.text-3xl.font-bold.text-gray-50 0
+          p#kpiLlavesHint.text-xs.text-warning.mt-1 0 por entregar
+
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+          p.text-xs.font-medium.text-gray-400.mb-1 Ingresos de hoy
+          h3#kpiIngresos.font-heading.text-3xl.font-bold.text-gray-50 $0
+          p#kpiReservasHoy.text-xs.text-emerald-400.mt-1 0 reservas hoy
+
+      //- Fila 2: Ocupación por hora + Llaves pendientes
+      .grid.grid-cols-1.gap-6(class="lg:grid-cols-3 lg:items-stretch")
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5.flex.flex-col.justify-between.gap-4(class="lg:col-span-2")
+          .flex.items-start.justify-between.gap-3
+            div
+              h2.font-heading.text-lg.font-bold.text-gray-50 Ocupación de hoy
+              p.text-xs.text-gray-400 Vehículos en el parqueadero por hora
+            a#linkAforo.text-xs.font-semibold.text-primary-400.no-underline(class="hover:underline" href="/parqueadero/aforo") Control de aforo →
+
+          #resumenChart.grid.grid-cols-13.gap-2.items-end.pt-4(style="min-height: 180px")
+
+        .bg-gray-800.border.border-gray-700.rounded-xl.p-5.flex.flex-col.gap-4
+          .flex.items-start.justify-between.gap-3
+            div
+              h2.font-heading.text-lg.font-bold.text-gray-50 Llaves pendientes
+              p.text-xs.text-gray-400 Por entregar o en custodia
+            a#linkLlaves.text-xs.font-semibold.text-primary-400.no-underline(class="hover:underline" href="/parqueadero/llaves") Ver todas →
+
+          #resumenLlavesLista.space-y-3
+            .py-6.text-center.text-sm.text-gray-400 Cargando...
+
+      //- Fila 3: Actividad reciente
+      .bg-gray-800.border.border-gray-700.rounded-xl.p-5
+        .flex.items-start.justify-between.gap-3.mb-4
+          div
+            h2.font-heading.text-lg.font-bold.text-gray-50 Actividad reciente
+            p.text-xs.text-gray-400 Últimos movimientos registrados en el parqueadero
+          a#linkSlots.text-xs.font-semibold.text-primary-400.no-underline(class="hover:underline" href="/parqueadero/slots") Gestionar slots →
+
+        .hidden.px-3.py-2.border-b.border-gray-700.text-xs.font-bold.text-gray-400.uppercase.tracking-wider(class="md:grid md:grid-cols-12 md:gap-3")
+          span(class="col-span-2") Hora
+          span(class="col-span-2") Placa
+          span(class="col-span-4") Evento
+          span(class="col-span-2") Slot
+          span(class="col-span-2") Estado
+
+        #resumenActividad.divide-y.divide-gray-700
+          .py-6.text-center.text-sm.text-gray-400 Cargando actividad...
+
+  script(src="/js/pages/parkingResumen.js")
